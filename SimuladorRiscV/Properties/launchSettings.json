@@ -1,0 +1,28 @@
+{
+  "profiles": {
+    "Console": {
+      "commandName": "Project",
+      "commandLineArgs": ""
+    },
+    "Console pipeline": {
+      "commandName": "Project",
+      "commandLineArgs": "--pipeline"
+    },
+    "Console com interrupcao automatica": {
+      "commandName": "Project",
+      "commandLineArgs": "--auto-interrupt"
+    },
+    "Pipeline com interrupcao": {
+      "commandName": "Project",
+      "commandLineArgs": "--pipeline --auto-interrupt"
+    },
+    "Benchmark": {
+      "commandName": "Project",
+      "commandLineArgs": "--benchmark"
+    },
+    "Interface grafica": {
+      "commandName": "Project",
+      "commandLineArgs": "--gui"
+    }
+  }
+}
