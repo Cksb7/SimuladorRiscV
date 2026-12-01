@@ -11,8 +11,8 @@ O projeto permite acompanhar o funcionamento de um processador, desde a busca e 
 - **BSWAP:** instrução personalizada que inverte a ordem dos quatro bytes de uma palavra de 32 bits.
 - **Memória:** RAM, VRAM e mapa de endereçamento com validação de limites e alinhamento.
 - **Barramento:** comunicação entre processador, memória e periféricos.
-- **Cache e MMU:** cache de 256 linhas, associativa por conjunto, com política de substituição LRU.
-- **Pipeline:** execução em cinco estágios, com tratamento de dependências e desvios.
+- **Cache e MMU:** cache de 256 linhas, organizada em 64 conjuntos de 4 vias, com blocos de 4 palavras e política de substituição LRU.
+- **Pipeline:** execução em cinco estágios, com encaminhamento de resultados e tratamento de dependências e desvios.
 - **Interrupções:** acionamento externo pelo teclado e execução de rotina de tratamento.
 - **Interface gráfica:** visualização dos componentes e interação com o simulador.
 - **Benchmark:** comparação entre os modos de ciclo único e pipeline.
@@ -46,25 +46,27 @@ A memória trabalha com palavras de 32 bits e armazenamento little-endian.
 
 Também são realizadas verificações de alinhamento, limites de endereçamento e acesso às regiões reservadas.
 
+A cache utiliza associação por conjunto, com política LRU. As operações de escrita utilizam *write-through* e *write-allocate*. Os acessos à região de periféricos não passam pela cache.
+
 ## Modos de execução
 
 O simulador possui duas formas de execução:
 
-**Ciclo único**
+### Ciclo único
 
 Cada instrução percorre as etapas de busca, decodificação, execução, acesso à memória e escrita do resultado em um único ciclo da arquitetura.
 
-**Pipeline**
+### Pipeline
 
 A execução é dividida em cinco estágios:
 
-- IF — Busca da instrução.
-- ID — Decodificação.
-- EX — Execução.
-- MEM — Acesso à memória.
-- WB — Escrita do resultado.
+- **IF:** busca da instrução.
+- **ID:** decodificação.
+- **EX:** execução.
+- **MEM:** acesso à memória.
+- **WB:** escrita do resultado.
 
-O pipeline também implementa encaminhamento de resultados (*forwarding*), tratamento de dependências e descarte de instruções após desvios e saltos tomados.
+O pipeline implementa encaminhamento de resultados (*forwarding*), inserção de bolha para dependências do tipo *load-use* e descarte de instruções do caminho sequencial quando um desvio ou salto é tomado.
 
 ## Interface gráfica
 
@@ -73,21 +75,36 @@ A interface foi desenvolvida em Windows Forms e permite acompanhar o estado do p
 Entre os recursos disponíveis:
 
 - Visualização dos registradores e do PC.
-- Acompanhamento das instruções.
+- Acompanhamento das instruções executadas.
 - Consulta e edição da RAM e VRAM.
 - Visualização da cache e da MMU.
 - Acompanhamento dos estágios do pipeline.
 - Histórico de eventos e operações do barramento.
-- Visualização da saída ASCII.
+- Visualização da saída ASCII da VRAM.
 - Execução, pausa, reinicialização e avanço passo a passo.
+
+## Interrupções
+
+O simulador permite solicitar uma interrupção externa por meio do teclado ou da interface gráfica.
+
+A rotina de tratamento é carregada na memória e executada quando a interrupção é reconhecida. O endereço de retorno é preservado para que a CPU possa retomar a execução do programa principal após o atendimento.
 
 ## Benchmark
 
-O simulador possui uma ferramenta para comparar os modos de ciclo único e pipeline.
+O simulador possui uma ferramenta para comparar os modos de ciclo único e pipeline utilizando a mesma sequência de instruções.
 
-São apresentados dados como quantidade de instruções executadas, ciclos, CPI, acertos e falhas de cache e tempos de execução.
+São apresentados dados como:
 
-O tempo arquitetural apresentado é uma estimativa baseada no modelo de clock configurado, não uma medição física de um processador real.
+- Quantidade de instruções executadas.
+- Número de ciclos e CPI.
+- Acertos, falhas e substituições da cache.
+- Bolhas por dependência.
+- Encaminhamentos de resultados.
+- Desvios tomados e instruções descartadas.
+- Taxa de acerto da cache.
+- Tempo arquitetural estimado e tempo de simulação em software.
+
+O tempo arquitetural é calculado com base no número de ciclos e em períodos de clock definidos por um modelo didático. Não representa uma medição física de um processador real.
 
 ## Tecnologias utilizadas
 
@@ -99,10 +116,11 @@ O tempo arquitetural apresentado é uma estimativa baseada no modelo de clock co
 
 ## Como executar
 
-**Requisitos:**
-- Windows 10 ou 11.
+### Requisitos
+
+- Windows.
 - .NET 10 SDK.
-- Visual Studio 2022 (opcional, recomendado para trabalhar com o projeto).
+- Visual Studio 2026 (versão 18.0 ou superior), caso prefira utilizar o ambiente de desenvolvimento.
 
 Clone o repositório:
 
@@ -110,32 +128,46 @@ Clone o repositório:
 git clone https://github.com/Cksb7/SimuladorRiscV.git
 ```
 
-Entre na pasta:
+Entre na pasta do projeto:
 
 ```bash
 cd SimuladorRiscV
 ```
 
-Execute no modo ciclo único:
+### Execução em ciclo único
 
 ```bash
 dotnet run --project SimuladorRiscV/SimuladorRiscV.csproj
 ```
 
-Para executar em pipeline:
+### Execução em pipeline
 
 ```bash
 dotnet run --project SimuladorRiscV/SimuladorRiscV.csproj -- --pipeline
 ```
 
-Para abrir a interface gráfica:
+### Pipeline com interrupção automática
+
+```bash
+dotnet run --project SimuladorRiscV/SimuladorRiscV.csproj -- --pipeline --auto-interrupt
+```
+
+### Interface gráfica
 
 ```bash
 dotnet run --project SimuladorRiscV/SimuladorRiscV.csproj -- --gui
 ```
 
-Para executar o benchmark:
+### Benchmark
 
 ```bash
 dotnet run --project SimuladorRiscV/SimuladorRiscV.csproj -- --benchmark
+```
+
+### Compilação
+
+Para compilar o projeto sem iniciar a execução:
+
+```bash
+dotnet build SimuladorRiscV/SimuladorRiscV.csproj
 ```
