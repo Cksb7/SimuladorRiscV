@@ -1,87 +1,108 @@
 # Simulador RISC-V
 
-Simulador educacional de uma CPU baseada na arquitetura RISC-V de 32 bits (RV32I), desenvolvido em C#.
+Simulador de uma CPU baseada no subconjunto de 32 bits da arquitetura RISC-V (RV32I), desenvolvido em grupo com C# e .NET 10.
 
-O projeto tem como objetivo compreender e implementar progressivamente os principais componentes de um processador, desde a busca e decodificação até a execução de instruções, incluindo operações aritméticas, lógicas, desvios e acesso à memória.
+O projeto permite acompanhar o funcionamento de um processador, desde a busca e decodificação das instruções até sua execução, escrita de resultados e acesso à memória. Também conta com recursos adicionais para explorar diferentes formas de execução e organização de um computador.
 
-**Status:** Em desenvolvimento.
+## Funcionalidades
 
-## Funcionalidades implementadas
+- **CPU:** banco de 32 registradores, contador de programa (PC), decodificador e ULA.
+- **Instruções:** suporte aos formatos R, I, S, B, U e J.
+- **BSWAP:** instrução personalizada que inverte a ordem dos quatro bytes de uma palavra de 32 bits.
+- **Memória:** RAM, VRAM e mapa de endereçamento com validação de limites e alinhamento.
+- **Barramento:** comunicação entre processador, memória e periféricos.
+- **Cache e MMU:** cache de 256 linhas, associativa por conjunto, com política de substituição LRU.
+- **Pipeline:** execução em cinco estágios, com tratamento de dependências e desvios.
+- **Interrupções:** acionamento externo pelo teclado e execução de rotina de tratamento.
+- **Interface gráfica:** visualização dos componentes e interação com o simulador.
+- **Benchmark:** comparação entre os modos de ciclo único e pipeline.
 
-### Componentes da CPU
-
-- **Contador de Programa (PC):** controle do endereço da próxima instrução, com avanço sequencial e suporte a desvios e saltos.
-- **Banco de registradores:** implementação dos 32 registradores de propósito geral (x0 a x31), incluindo a proteção do registrador x0.
-- **Decodificador:** identificação dos formatos e das operações por meio dos campos da instrução.
-- **ULA (Unidade Lógica e Aritmética):** execução de operações aritméticas, lógicas, comparações e deslocamentos.
-- **Memória de instruções:** armazenamento e leitura de instruções de 32 bits.
-- **Memória de dados:** suporte a leitura e escrita de palavras de 32 bits.
-- **Mapa de memória:** identificação e validação das regiões de memória disponíveis.
-
-### Instruções suportadas
-
-O simulador implementa 30 instruções da base RV32I, além de uma instrução personalizada.
+## Instruções suportadas
 
 | Formato | Instruções |
 |---|---|
 | R | ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND |
-| I | ADDI, SLTI, SLTIU, XORI, ORI, ANDI, SLLI, SRLI, SRAI, LW |
+| I | ADDI, SLTI, SLTIU, XORI, ORI, ANDI, SLLI, SRLI, SRAI, LW, JALR |
 | S | SW |
 | B | BEQ, BNE, BLT, BGE, BLTU, BGEU |
 | U | LUI, AUIPC |
 | J | JAL |
-| Custom-0 | BSWAP |
+| Personalizada | BSWAP |
 
-**Instrução personalizada BSWAP:** inverte a ordem dos quatro bytes de um registrador de 32 bits. Exemplo: `0x12345678` resulta em `0x78563412`.
+O simulador implementa um subconjunto da arquitetura RV32I, além da instrução personalizada BSWAP. Não contempla todos os recursos da especificação RISC-V.
 
-## Sistema de memória
+## Memória
 
-O simulador possui um mapa de endereçamento com as seguintes regiões:
+O mapa de memória está organizado da seguinte forma:
 
 | Região | Endereço inicial | Endereço final | Capacidade |
 |---|---|---|---|
-| RAM principal | 0x00000 | 0x7FFFF | 512 KiB |
-| VRAM | 0x80000 | 0x8FFFF | 64 KiB |
-| Reservada | 0x90000 | 0x9FBFF | — |
-| Periféricos | 0x9FC00 | 0x9FFFF | — |
+| RAM | `0x00000` | `0x7FFFF` | 512 KiB |
+| VRAM | `0x80000` | `0x8FFFF` | 64 KiB |
+| Reservada | `0x90000` | `0x9FBFF` | 63 KiB |
+| Periféricos (MMIO) | `0x9FC00` | `0x9FFFF` | 1 KiB |
 
-Endereços a partir de `0xA0000` estão fora do mapa de memória.
+A memória trabalha com palavras de 32 bits e armazenamento little-endian.
 
-### Características da memória
+Também são realizadas verificações de alinhamento, limites de endereçamento e acesso às regiões reservadas.
 
-- Armazenamento de palavras de 32 bits.
-- Organização Little-Endian.
-- Verificação de alinhamento de endereços.
-- Validação dos limites das regiões de memória.
-- Bloqueio de acessos a regiões reservadas, periféricos não implementados e endereços fora do mapa.
+## Modos de execução
 
-### Integração SW/LW
+O simulador possui duas formas de execução:
 
-As instruções SW e LW estão integradas à execução da CPU, permitindo armazenar e recuperar valores tanto na RAM principal quanto na VRAM.
+**Ciclo único**
 
-## Testes e validações
+Cada instrução percorre as etapas de busca, decodificação, execução, acesso à memória e escrita do resultado em um único ciclo da arquitetura.
 
-O programa principal contém cenários de teste para verificar:
+**Pipeline**
 
-- Identificação das regiões do mapa de memória.
-- Leitura e escrita na RAM principal e na VRAM.
-- Acesso aos limites das regiões de memória.
-- Bloqueio de acessos desalinhados.
-- Tratamento de regiões reservadas e periféricos.
-- Integração das instruções SW e LW com a CPU.
-- Execução de instruções dos formatos R, I, S, B, U e J.
-- Execução da instrução personalizada BSWAP.
+A execução é dividida em cinco estágios:
+
+- IF — Busca da instrução.
+- ID — Decodificação.
+- EX — Execução.
+- MEM — Acesso à memória.
+- WB — Escrita do resultado.
+
+O pipeline também implementa encaminhamento de resultados (*forwarding*), tratamento de dependências e descarte de instruções após desvios e saltos tomados.
+
+## Interface gráfica
+
+A interface foi desenvolvida em Windows Forms e permite acompanhar o estado do processador durante a execução.
+
+Entre os recursos disponíveis:
+
+- Visualização dos registradores e do PC.
+- Acompanhamento das instruções.
+- Consulta e edição da RAM e VRAM.
+- Visualização da cache e da MMU.
+- Acompanhamento dos estágios do pipeline.
+- Histórico de eventos e operações do barramento.
+- Visualização da saída ASCII.
+- Execução, pausa, reinicialização e avanço passo a passo.
+
+## Benchmark
+
+O simulador possui uma ferramenta para comparar os modos de ciclo único e pipeline.
+
+São apresentados dados como quantidade de instruções executadas, ciclos, CPI, acertos e falhas de cache e tempos de execução.
+
+O tempo arquitetural apresentado é uma estimativa baseada no modelo de clock configurado, não uma medição física de um processador real.
 
 ## Tecnologias utilizadas
 
 - C#
 - .NET 10
+- Windows Forms
 - Visual Studio
 - Git e GitHub
 
-## Como executar o projeto
+## Como executar
 
-**Pré-requisito:** .NET 10 SDK instalado.
+**Requisitos:**
+- Windows 10 ou 11.
+- .NET 10 SDK.
+- Visual Studio 2022 (opcional, recomendado para trabalhar com o projeto).
 
 Clone o repositório:
 
@@ -89,19 +110,32 @@ Clone o repositório:
 git clone https://github.com/Cksb7/SimuladorRiscV.git
 ```
 
-Entre na pasta do projeto:
+Entre na pasta:
 
 ```bash
 cd SimuladorRiscV
 ```
 
-Execute o simulador:
+Execute no modo ciclo único:
 
 ```bash
 dotnet run --project SimuladorRiscV/SimuladorRiscV.csproj
 ```
 
-## Equipe
+Para executar em pipeline:
 
-Projeto desenvolvido em grupo.
+```bash
+dotnet run --project SimuladorRiscV/SimuladorRiscV.csproj -- --pipeline
+```
 
+Para abrir a interface gráfica:
+
+```bash
+dotnet run --project SimuladorRiscV/SimuladorRiscV.csproj -- --gui
+```
+
+Para executar o benchmark:
+
+```bash
+dotnet run --project SimuladorRiscV/SimuladorRiscV.csproj -- --benchmark
+```
